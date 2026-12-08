@@ -6,7 +6,7 @@ A Fall 2026 Break Through Tech AI Studio challenge project developed for a globa
 | Name             | GitHub Handle | Contribution                                                                                                                                                                  |
 |------------------|---------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Abigail Galung   | @bazzazy14    | Handle missing values; campaign duration and category/subcategory EDA; model preparation and preprocessing; Logistic Regression baseline; feature-selection experiments                                                                       |
-| Ryan Amador      | @RyOnFire     | Acquire, load and filter the dataset; goal and engagement EDA; XGBoost and LightGBM models; final model comparison and selection; recommendation prototype; dependencies        |
+| Ryan Amador      | @RyOnFire     | Acquire, load and filter the dataset; goal and engagement EDA; XGBoost and LightGBM models; final model comparison and selection; final-model SHAP analysis; recommendation prototype and Streamlit app; dependencies        |
 | Zainab Akhtar    | @Zainu04      | Prepare U.S.-based campaign records; KNN model; model performance comparison                                                                                                   |
 | Nanshu Singla    | @Nanshusingla | Encode and prepare categorical variables; correlation and EDA summary; Random Forest model; SHAP interpretability analysis                                                    |
 
@@ -18,7 +18,7 @@ A Fall 2026 Break Through Tech AI Studio challenge project developed for a globa
 - Compared **five classification models** (Logistic Regression, Random Forest, KNN, XGBoost, LightGBM) on one shared train/test split, using accuracy, precision, recall, F1, ROC-AUC and confusion matrices.
 - Selected **tuned XGBoost** as the final model: **81.4% accuracy and 0.898 ROC-AUC** with the `updates` feature, meeting the project's roughly 80% accuracy target. Without `updates`, the same model reaches 70.3% accuracy and 0.767 ROC-AUC.
 - Found that the `updates` feature adds about 11 accuracy points to every model, and documented why it must be interpreted carefully (it may partly be a result of a campaign doing well).
-- Used **SHAP** to explain model predictions, and built a **recommendation prototype** that suggests changes to funding goal, campaign length and reward levels for campaigns predicted to fail.
+- Used **SHAP** to explain model predictions, and built a **recommendation prototype and Streamlit app** that flags at-risk campaigns and suggests changes to funding goal, campaign length and reward levels.
 
 ---
 
@@ -136,6 +136,28 @@ Then open the notebook you want to run from the `notebooks/` directory.
 4. Select the Python environment you created above as the kernel.
 5. Run the cells in order.
 
+### 7. Run the Recommendation App (Streamlit)
+
+The app scores a campaign, flags it as at risk or high risk, and suggests the top changes to funding goal, campaign length and reward levels. It needs `data/kickstarter_us_filtered.csv` from step 5.
+
+1. Train and export the two final XGBoost models (run once, from the repo root; takes a minute or two):
+
+   ```bash
+   python scripts/export_artifacts.py
+   ```
+
+   This creates `models/model_a.joblib` (without `updates`), `models/model_b.joblib` (with `updates`) and `models/lookups.json`. The `models/` folder is excluded from version control, so each user runs this step once.
+
+2. Start the app:
+
+   ```bash
+   python -m streamlit run app/streamlit_app.py
+   ```
+
+   A browser tab opens at http://localhost:8501. Use `python -m streamlit` (not plain `streamlit`) so the app runs with the environment where the requirements are installed.
+
+3. Click an example campaign in the sidebar, or enter your own, and compare Plan A (pre-launch features only) with Plan B (also uses `updates`). Press `Ctrl+C` in the terminal to stop the app.
+
 ### Notebook Guide
 
 | Milestone | Notebooks |
@@ -150,7 +172,7 @@ Then open the notebook you want to run from the `notebooks/` directory.
 
 ## 🏗️ **Project Overview**
 
-This project is part of the **Break Through Tech AI Studio** program. From August to December 2026, our team is working on a Challenge Project with the goal of predicting whether a Kickstarter campaign will **succeed or fail** and turning those insights into practical guidance for campaign creators. The project ends with a final presentation to stakeholders.
+This project is part of the **Break Through Tech AI Studio** program. From August to December 2026, our team worked on a Challenge Project with the goal of predicting whether a Kickstarter campaign will **succeed or fail** and turning those insights into practical guidance for campaign creators. The project concluded with a final presentation to stakeholders.
 
 An effective recommendation engine could help creators set more realistic goals, choose a better campaign length, and understand which characteristics are associated with successful campaigns.
 
@@ -160,7 +182,7 @@ More broadly, the project demonstrates how historical data and machine learning 
 
 ## 📊 **Data Exploration**
 
-**Dataset.** The Kickstarter Projects dataset from Kaggle (CSV). After keeping only successful and failed campaigns, removing records with missing values, and keeping U.S.-based campaigns, the modeling dataset has **38,504 campaigns and 18 columns**. About **54.7%** of these campaigns succeeded.
+**Dataset.** The Kickstarter Projects dataset from Kaggle (CSV). After keeping only successful and failed campaigns, removing records with missing values, and keeping U.S.-based campaigns, the modeling dataset has **38,504 campaigns and 17 columns**. About **54.7%** of these campaigns succeeded.
 
 **Preparation.** We filtered to successful and failed outcomes (dropping live, suspended and canceled campaigns), handled missing values, extracted the state from the `location` column, and kept U.S.-based campaigns. Categorical variables (category, subcategory, state) are one-hot encoded.
 
@@ -221,7 +243,7 @@ All models were evaluated on the same stratified train/test split and compared u
 | `scripts/filter_campaigns.py` | Filters the raw Kickstarter dataset to the two target outcomes, **successful** and **failed**, and saves the filtered dataset used in later preprocessing steps. |
 | `notebooks/milestone3_task1_model_preparation.ipynb` | Prepares the modeling features and shared train/test split, including numeric scaling and one-hot encoding of categorical variables. |
 | `notebooks/milestone3_feature_selection_experiments.ipynb` | Compares alternative feature sets, including experiments with `city` and `updates`, to evaluate predictive improvement against added model complexity. |
-| `notebooks/milestone3_task6_model_comparison.ipynb` | Compares the classification models using common evaluation metrics and supports final model selection. |
+| `notebooks/milestone3_task8_final_model_selection.ipynb` | Compares all five tuned models with and without `updates` on the same split, and selects tuned XGBoost as the final model. |
 | `scripts/export_artifacts.py` | Recreates the two final XGBoost pipelines using the same preprocessing and train/test split, then exports the trained models and lookup data used by the Streamlit application. |
 | `app/recommender.py` — `recommend_campaign()` | Loads the exported models, predicts campaign success risk, compares campaigns with successful peers, and generates ranked recommendations for controllable features such as goal, duration, and reward levels. |
 | `app/streamlit_app.py` | Provides the user-facing interface for entering campaign characteristics and viewing predicted success probabilities, risk levels, peer comparisons, and recommendations. |
@@ -265,6 +287,26 @@ Test-set results for the tuned models, with and without the `updates` feature:
 
 ---
 
+## 💬 **Discussion and Reflection**
+
+**What worked**
+
+- **Comparing every model on equal features.** Our first comparison gave `updates` only to Logistic Regression, which made it look like the best model. Rerunning all five models with and without `updates` on one shared split gave a fair comparison and showed that the feature set matters more than the algorithm.
+- **Tree-based models for tabular data.** Random Forest, XGBoost and LightGBM all beat the Logistic Regression baseline, because they capture nonlinear effects such as success dropping sharply above certain goal amounts and campaign lengths.
+- **Guarding against leakage.** Excluding post-launch columns (pledged amount, backers, comments) and fitting preprocessing on training data only keeps the reported scores honest.
+- **Turning predictions into actions.** Testing one controllable change at a time made the model useful to a creator, not just accurate.
+
+**What didn't work as well, and why**
+
+- **Hyperparameter tuning barely helped** (about +0.005 ROC-AUC). Performance is limited by the information in the features, not by model settings.
+- **Failed campaigns are harder to catch** (about 78% recall with `updates`, 59% without), because many failed and successful campaigns look alike on goal, length and rewards alone.
+- **Extra features added little.** `city` raised accuracy by only about 0.5 points while adding about 2,800 columns, so we left it out.
+- **The `updates` question came up late.** Whether update counts are known at launch decides which plan creators should use. Asking about data timing earlier would have shaped the design sooner.
+
+**Lessons for next time:** confirm when each feature becomes available before modeling, compare models on identical inputs from the start, and pin package versions from day one.
+
+---
+
 ## 🚀 **Next Steps**
 
 **Limitations**
@@ -277,8 +319,7 @@ Test-set results for the tuned models, with and without the `updates` feature:
 **With more time we would**
 
 - Tune the decision threshold or use class weights to catch more failed campaigns.
-- Extend the final-model SHAP analysis (`milestone3_task7b_shap_final_xgboost`) with repeated cross-validation to check the ranking is stable.
-- Use repeated cross-validation for a finer model ranking.
+- Use repeated cross-validation to confirm the model ranking and the final-model SHAP ranking (`milestone3_task7b_shap_final_xgboost`) are stable.
 - Further develop and deploy the Streamlit application for broader user testing.
 - Explore additional features, such as campaign text.
 
